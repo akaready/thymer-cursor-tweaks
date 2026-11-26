@@ -190,7 +190,7 @@ var plugins = (() => {
   font-size: var(--tps-fs-body);
   line-height: var(--tps-lh-base);
   color: var(--tps-text);
-  padding: 0 var(--tps-space-5) var(--tps-space-7);
+  padding: 0 var(--tps-panel-pad-x, var(--tps-space-5)) var(--tps-space-7);
   width: 100%;
   height: 100%;
   box-sizing: border-box;
@@ -1686,6 +1686,43 @@ var plugins = (() => {
   border-radius: var(--tps-radius-lg);
   background: var(--tps-bg-input);
   border: 1px solid var(--tps-divider);
+}
+
+/* \u2500\u2500 Narrow panels (phones, narrow windows) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+
+/* Side padding is one variable so phones can reclaim the gutter. 12px stays
+   clear of the -10px / -12px row bleed some plugin rows use. */
+@media (max-width: 640px) {
+  .tps-panel.tps-panel { --tps-panel-pad-x: var(--tps-space-3); }
+
+  /* Labels wrap instead of ellipsizing, so "Previous day" is readable. */
+  .tps-list-name {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  /* Icon-less rows (keyRow) drop the empty 18px icon slot and its gap. */
+  .tps-list-row:has(> :first-child:empty),
+  .tps-list-header:has(> :first-child:empty) {
+    grid-template-columns: 0 minmax(0, 1fr) auto;
+    column-gap: 0;
+  }
+  .tps-list-row:has(> :first-child:empty) > .tps-list-name { padding-right: var(--tps-space-3); }
+
+  .tps-key-chip { min-width: 72px; }
+  .tps-num-grid { grid-template-columns: minmax(0, 1fr); }
+  .tps-tabs { flex-wrap: wrap; max-width: 100%; }
+}
+
+/* Touch screens get finger-sized controls. */
+@media (pointer: coarse) {
+  .tps-panel.tps-panel {
+    --tps-control-h-sm: 36px;
+    --tps-control-h-md: 40px;
+    --tps-num-step-w:   36px;
+  }
 }
 `;
 
@@ -9446,7 +9483,7 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
   // plugin.js
   var PANEL_TYPE = "cursor-tweaks-settings";
   var PLUGIN_NAME = "Cursor Tweaks";
-  var PLUGIN_VERSION = "2.3.1";
+  var PLUGIN_VERSION = "2.3.2";
   var CANVAS_Z_INDEX = 60;
   var Plugin = class extends AppPlugin {
     static {
