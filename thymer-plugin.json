@@ -2,7 +2,7 @@
 	"id": "akaready.cursor-tweaks",
 	"name": "Cursor Tweaks",
 	"author": "@akaready",
-	"version": "2.3.2",
+	"version": "2.3.3",
 	"type": "global",
 	"description": "Forge your text cursor — styles, colors, smooth motion, blinking, particle effects, and a torch spotlight.",
 	"homepage": "https://github.com/akaready/thymer-cursor-tweaks",

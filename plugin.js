@@ -5019,12 +5019,20 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
       const fontFamily = style.fontFamily || "inherit";
       const measured = char ? measureCharWidth(e, char, fontFamily, fontSize, style.fontWeight, style.fontStyle) : null;
       const charWidth = measured || Math.max(4, fontSize * 0.55);
+      const cl = el2.classList;
+      const format = {
+        bold: cl.contains("caret-input-bold"),
+        italic: cl.contains("caret-input-italic"),
+        underline: cl.contains("caret-input-underline")
+      };
       return {
         x: r.left,
         top,
         bottom: top + height,
         h: height,
-        w: e.styleFor("cursorStyle") === "Line" ? e.styleFor("caretWidthPx") : charWidth,
+        // Bold thickens a Line caret the way Thymer's own does.
+        w: e.styleFor("cursorStyle") === "Line" ? e.styleFor("caretWidthPx") + (format.bold ? 2 : 0) : charWidth,
+        format,
         actualCharWidth: charWidth,
         char,
         textColor: style.color || "#ffffff",
@@ -6412,7 +6420,7 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
     let rw;
     let rh;
     if (isUnderline) {
-      const uThickness = underlineThickness(e, active.h);
+      const uThickness = underlineThickness(e, active.h) + (active.format?.bold ? 2 : 0);
       rx = active.x;
       ry = active.top + active.h - uThickness;
       rw = active.actualCharWidth;
@@ -6438,6 +6446,28 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
     ctx.restore();
   }
   __name(drawLineCaret, "drawLineCaret");
+  function drawFormatCue(e, a, fmt, style) {
+    const ctx = e.ctx;
+    const color = e.getActiveColor() || a.textColor || "#ffffff";
+    const alpha = blinkAlpha(e, performance.now()) * Math.max(0, Math.min(1, e.settings.cursorOpacity ?? 1)) * e.idleAlpha();
+    const isLine = style === "Line";
+    const w = isLine ? a.w || 0 : Math.max(a.w || 0, a.actualCharWidth || 0);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    if (fmt.bold && style !== "Line" && style !== "Underline") {
+      ctx.lineWidth = 2;
+      ctx.strokeRect(a.x + 1, a.top + 1, w - 2, (a.h || 0) - 2);
+    }
+    if (fmt.underline && style !== "Underline") {
+      const barW = isLine ? Math.max(w + 4, a.actualCharWidth || 0) : w;
+      const barX = isLine ? a.x + w / 2 - barW / 2 : a.x;
+      ctx.fillRect(barX, a.top + (a.h || 0) - 3, barW, 3);
+    }
+    ctx.restore();
+  }
+  __name(drawFormatCue, "drawFormatCue");
   function drawBoxCaret(e) {
     const ctx = e.ctx;
     const settings = e.settings;
@@ -6597,7 +6627,17 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
       ctx.scale(breath, breath);
       ctx.translate(-cx, -cy);
     }
-    switch (e.styleFor("cursorStyle")) {
+    const fmt = a && a.format;
+    const style = e.styleFor("cursorStyle");
+    if (fmt && fmt.italic) {
+      const cx = a.x + (style === "Line" ? a.w || 0 : Math.max(a.w || 0, a.actualCharWidth || 0)) / 2;
+      const cy = a.top + (a.h || 0) / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(12 * Math.PI / 180);
+      ctx.translate(-cx, -cy);
+    }
+    switch (style) {
       // Paints no body at all: Thymer's own caret stays visible (plugin.js keeps
       // the hide-native class off for this style) and every effect layers on
       // top of it. The trail above is deliberately outside this switch so it
@@ -6614,6 +6654,8 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
         drawBoxCaret(e);
         break;
     }
+    if (fmt && style !== "None") drawFormatCue(e, a, fmt, style);
+    if (fmt && fmt.italic) ctx.restore();
     if (breathing) ctx.restore();
     if (shake) ctx.restore();
     const d = e._dirty;
@@ -7188,6 +7230,7 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
     out.fontFamily = next.fontFamily;
     out.actualCharWidth = next.actualCharWidth;
     out.rowType = next.rowType;
+    out.format = next.format;
     out.pos = next.pos;
     out.focused = next.focused;
     if (Math.abs((prev.h || 0) - (next.h || 0)) > GEOMETRY_DEADBAND_PX) {
@@ -7676,6 +7719,7 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
       this._smoothMoving = !arrived;
       this.animActive.textColor = this.lastActive.textColor;
       this.animActive.char = this.lastActive.char;
+      this.animActive.format = this.lastActive.format;
       this.animActive.holdChar = this.lastActive.holdChar;
       this.animActive.actualCharWidth = this.lastActive.actualCharWidth;
       this.animActive.fontFamily = this.lastActive.fontFamily;
@@ -9483,7 +9527,7 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
   // plugin.js
   var PANEL_TYPE = "cursor-tweaks-settings";
   var PLUGIN_NAME = "Cursor Tweaks";
-  var PLUGIN_VERSION = "2.3.2";
+  var PLUGIN_VERSION = "2.3.3";
   var CANVAS_Z_INDEX = 60;
   var Plugin = class extends AppPlugin {
     static {
