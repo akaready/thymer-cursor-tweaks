@@ -4996,7 +4996,12 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
         /** @type {HTMLElement | null} */
         el2.closest && el2.closest(LISTITEM_SEL) || rowAtPoint(doc, r)
       );
-      const { char, charRect } = thymerCharAt(doc, r);
+      let { char, charRect } = thymerCharAt(doc, r);
+      const mid = (r.top + r.bottom) / 2;
+      if (charRect && !(charRect.top <= mid && mid <= charRect.bottom)) {
+        char = "";
+        charRect = null;
+      }
       const styleSrc = charRect && charRect.el || row && (row.querySelector("span.lineitem-text") || row.querySelector(":scope > .line-div")) || el2;
       const style = win.getComputedStyle(
         /** @type {Element} */
@@ -9527,7 +9532,7 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
   // plugin.js
   var PANEL_TYPE = "cursor-tweaks-settings";
   var PLUGIN_NAME = "Cursor Tweaks";
-  var PLUGIN_VERSION = "2.3.3";
+  var PLUGIN_VERSION = "2.3.4";
   var CANVAS_Z_INDEX = 60;
   var Plugin = class extends AppPlugin {
     static {
