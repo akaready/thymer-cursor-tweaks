@@ -6634,7 +6634,8 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
     }
     const fmt = a && a.format;
     const style = e.styleFor("cursorStyle");
-    if (fmt && fmt.italic) {
+    const slant = !!(fmt && fmt.italic && !e._smearMoving);
+    if (slant) {
       const cx = a.x + (style === "Line" ? a.w || 0 : Math.max(a.w || 0, a.actualCharWidth || 0)) / 2;
       const cy = a.top + (a.h || 0) / 2;
       ctx.save();
@@ -6659,8 +6660,8 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
         drawBoxCaret(e);
         break;
     }
-    if (fmt && style !== "None") drawFormatCue(e, a, fmt, style);
-    if (fmt && fmt.italic) ctx.restore();
+    if (fmt && style !== "None" && !e._smearMoving) drawFormatCue(e, a, fmt, style);
+    if (slant) ctx.restore();
     if (breathing) ctx.restore();
     if (shake) ctx.restore();
     const d = e._dirty;
@@ -9532,7 +9533,7 @@ body.${BODY_ACTIVE_CLASS}.${BODY_HIDE_NATIVE_CLASS} .${ROOT_CLASS}-panel .cs-dem
   // plugin.js
   var PANEL_TYPE = "cursor-tweaks-settings";
   var PLUGIN_NAME = "Cursor Tweaks";
-  var PLUGIN_VERSION = "2.3.4";
+  var PLUGIN_VERSION = "2.3.6";
   var CANVAS_Z_INDEX = 60;
   var Plugin = class extends AppPlugin {
     static {
